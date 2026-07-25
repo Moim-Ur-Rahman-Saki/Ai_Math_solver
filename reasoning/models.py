@@ -56,3 +56,15 @@ class ReasoningPlan:
     """
 
     steps: list[str] = field(default_factory=list)
+
+
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class ExecutionPlan:
+
+    concepts: list[str] = field(default_factory=list)
+
+    execution_order: list[str] = field(default_factory=list)

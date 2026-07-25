@@ -1,144 +1,142 @@
 from reasoning.models import (
-    MathConcept,
     ReasoningPlan,
+    ExecutionPlan,
 )
+from reasoning.expression_analyzer import ExpressionAnalyzer
 
 
 class Planner:
 
-    def create_plan(self, concept: MathConcept) -> ReasoningPlan:
+    def __init__(self):
 
-        # Linear Equation
-        if concept.name == "linear_equation":
+        self.analyzer = ExpressionAnalyzer()
 
-            return ReasoningPlan(
-                steps=[
+    def create_plan(
+        self,
+        metadata,
+        concept,
+    ):
+
+        # ----------------------------
+        # Old Reasoning Plan
+        # ----------------------------
+
+        plan = ReasoningPlan()
+
+        match concept.name:
+
+            case "linear_equation":
+
+                plan.steps = [
                     "simplify_equation",
                     "isolate_variable",
                     "verify_solution",
                 ]
-            )
 
-        # Linear System
-        elif concept.name == "linear_system":
+            case "quadratic":
 
-            return ReasoningPlan(
-                steps=[
-                    "identify_variables",
-                    "form_equations",
-                    "solve_system",
-                    "verify_solution",
-                ]
-            )
-
-        # Quadratic Equation
-        elif concept.name == "quadratic":
-
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
                     "identify_coefficients",
                     "calculate_discriminant",
                     "find_roots",
                     "verify_solution",
                 ]
-            )
 
-        # Cubic Equation
-        elif concept.name == "cubic":
+            case "cubic":
 
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
                     "identify_polynomial_degree",
                     "normalize_equation",
                     "apply_cubic_solver",
                     "verify_solution",
                 ]
-            )
 
-        # Higher Degree Polynomial
-        elif concept.name == "polynomial":
+            case "integration":
 
-            return ReasoningPlan(
-                steps=[
-                    "identify_polynomial_degree",
-                    "simplify_expression",
-                    "factor_or_reduce",
-                    "solve",
-                    "verify_solution",
+                plan.steps = [
+                    "identify_integrand",
+                    "apply_integration_rule",
+                    "simplify_result",
                 ]
-            )
 
-        # Trigonometry
-        elif concept.name == "trigonometry":
+            case "differentiation":
 
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
+                    "identify_function",
+                    "apply_derivative_rule",
+                    "simplify_result",
+                ]
+
+            case "trigonometry":
+
+                plan.steps = [
                     "identify_trigonometric_function",
                     "apply_trigonometric_identity",
                     "solve_equation",
                     "verify_solution",
                 ]
-            )
 
-        # Logarithm
-        elif concept.name == "logarithm":
+            case "logarithm":
 
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
                     "simplify_logarithm",
                     "solve_equation",
                     "verify_solution",
                 ]
-            )
 
-        # Exponential
-        elif concept.name == "exponential":
+            case "exponential":
 
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
                     "simplify_exponential",
                     "solve_equation",
                     "verify_solution",
                 ]
-            )
 
-        # Integration
-        elif concept.name == "integration":
+            case "matrix":
 
-            return ReasoningPlan(
-                steps=[
-                    "identify_integrand",
-                    "apply_integration_rule",
-                    "simplify_result",
-                ]
-            )
-
-        # Differentiation
-        elif concept.name == "differentiation":
-
-            return ReasoningPlan(
-                steps=[
-                    "identify_function",
-                    "apply_derivative_rule",
-                    "simplify_result",
-                ]
-            )
-
-        # Matrix
-        elif concept.name == "matrix":
-
-            return ReasoningPlan(
-                steps=[
+                plan.steps = [
                     "identify_matrix_operation",
-                    "perform_matrix_operation",
+                    "perform_operation",
                     "verify_result",
                 ]
+
+            case _:
+
+                plan.steps = [
+                    "analyze_expression",
+                    "solve",
+                ]
+
+        # ----------------------------
+        # Planner 2.0
+        # ----------------------------
+
+        execution = ExecutionPlan()
+
+        if metadata.expressions:
+
+            execution.concepts = self.analyzer.extract_concepts(
+                metadata.expressions[0]
             )
 
-        # Unknown
-        return ReasoningPlan(
-            steps=[
-                "analyze_expression",
-                "solve",
+            priority = [
+                "polynomial",
+                "power",
+                "logarithm",
+                "exponential",
+                "trigonometry",
+                "differentiation",
+                "integration",
             ]
-        )
+
+            execution.execution_order = [
+
+                item
+
+                for item in priority
+
+                if item in execution.concepts
+
+            ]
+
+        return plan, execution

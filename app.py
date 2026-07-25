@@ -8,7 +8,10 @@ from solver.manager import (
 from reasoning.manager import analyze
 from formatter.manager import format_solution
 from step_generator.manager import generate_steps
-
+from cache.manager import CacheManager
+from verification.manager import VerificationManager
+from pipeline.manager import PipelineManager
+from reasoning.tree_printer import print_tree
 
 def image_pipeline():
 
@@ -81,8 +84,15 @@ def main():
     # ----------------------------
     # Reasoning
     # ----------------------------
+    pipeline = PipelineManager()
 
-    metadata, features, concept, plan, score, difficulty = analyze(parsed)
+    metadata, features, concept, plan, execution, tree, score, difficulty = analyze(parsed)
+    print("\n========== EXECUTION PLAN ==========")
+    print(execution.execution_order)
+
+    print("\n========== EXPRESSION TREE ==========")
+
+    print_tree(tree)
 
     print("\n========== METADATA ==========")
     print(metadata)
@@ -101,6 +111,36 @@ def main():
 
     print("\n========== DIFFICULTY ==========")
     print(difficulty.level)
+
+
+    # ----------------------------
+# Semantic Cache
+# ----------------------------
+
+    cache = CacheManager()
+
+    verifier = VerificationManager()
+
+    question = "\n".join(equations)
+
+    cached = cache.search(question)
+
+    if cached:
+
+        print("\n========== CACHE HIT ==========")
+
+        print("\nProblem:")
+        print(cached.question)
+
+        print("\nSteps:")
+
+        for i, step in enumerate(cached.steps, start=1):
+            print(f"{i}. {step}")
+
+        print("\nAnswer:")
+        print(cached.answer)
+
+        return
 
     # ----------------------------
     # Parsed Equations
@@ -127,6 +167,12 @@ def main():
         concept,
     )
 
+    verification = verifier.verify(
+        parsed,
+        concept,
+        result,
+    )
+
     print("\n========== SOLUTION ==========")
     print(result)
 
@@ -140,8 +186,10 @@ def main():
     result,
     )
 
-    print(steps)
-    print(steps.steps)
+   
+
+    print("\n========== VERIFICATION ==========")
+    print(verification.message)
 
     # ----------------------------
     # Formatter
@@ -152,6 +200,18 @@ def main():
     concept,
     result,
     steps,
+    )
+    # ----------------------------
+# Save to Cache
+# ----------------------------
+
+    cache.save(
+            question=question,
+            answer=formatted.answer,
+            steps=formatted.steps,
+            solver=result["solver"],
+            difficulty=difficulty.level,
+            verified=verification.verified
     )
 
     print("\n========== FORMATTED ==========")

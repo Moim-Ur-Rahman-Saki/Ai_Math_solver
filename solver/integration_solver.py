@@ -26,4 +26,5 @@ class IntegrationSolver(BaseSolver):
         return {
             "success": True,
             "solution": [answer],
+            "solver": "sympy",
         }

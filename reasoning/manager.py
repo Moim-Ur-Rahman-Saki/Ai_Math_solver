@@ -4,41 +4,79 @@ from reasoning.concept_detector import ConceptDetector
 from reasoning.planner import Planner
 from reasoning.complexity import ComplexityAnalyzer
 from reasoning.classifier import DifficultyClassifier
+from reasoning.expression_tree import ExpressionTree
 
 
-analyzer = ASTAnalyzer()
-extractor = FeatureExtractor()
-detector = ConceptDetector()
+
+ast_analyzer = ASTAnalyzer()
+feature_extractor = FeatureExtractor()
+concept_detector = ConceptDetector()
 planner = Planner()
 complexity = ComplexityAnalyzer()
 classifier = DifficultyClassifier()
+tree_builder = ExpressionTree()
 
 
 def analyze(parsed):
 
-    # AST Analysis
-    metadata = analyzer.analyze(parsed)
+    # ----------------------------
+    # Metadata
+    # ----------------------------
 
-    # Feature Extraction
-    features = extractor.extract(metadata)
+    metadata = ast_analyzer.analyze(parsed)
 
+    # ----------------------------
+    # Features
+    # ----------------------------
+
+    features = feature_extractor.extract(metadata)
+
+    # ----------------------------
     # Concept Detection
-    concept = detector.detect(
+    # ----------------------------
+
+    concept = concept_detector.detect(
         metadata,
         features,
     )
 
+    # ----------------------------
     # Reasoning Plan
-    plan = planner.create_plan(concept)
+    # ----------------------------
 
-    # Complexity Analysis
+    plan, execution = planner.create_plan(
+        metadata,
+        concept,
+    )
+
+    # ----------------------------
+    # Expression Tree
+    # ----------------------------
+
+    if metadata.expressions:
+
+        tree = tree_builder.build(
+            metadata.expressions[0]
+        )
+
+    else:
+
+        tree = []
+
+    # ----------------------------
+    # Complexity
+    # ----------------------------
+
     score = complexity.analyze(
         metadata,
         features,
         plan,
     )
 
-    # Difficulty Classification
+    # ----------------------------
+    # Difficulty
+    # ----------------------------
+
     difficulty = classifier.classify(score)
 
     return (
@@ -46,6 +84,8 @@ def analyze(parsed):
         features,
         concept,
         plan,
+        execution,
+        tree,
         score,
         difficulty,
     )

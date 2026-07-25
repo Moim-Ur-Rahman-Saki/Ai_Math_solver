@@ -26,4 +26,5 @@ class DifferentiationSolver(BaseSolver):
         return {
             "success": True,
             "solution": [answer],
+            "solver": "sympy",
         }

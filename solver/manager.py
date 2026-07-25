@@ -1,42 +1,20 @@
 from corrector.manager import auto_correct
 
 from solver.sympy_parser import SympyParser
-
-from solver.linear_solver import LinearSolver
-from solver.quadratic_solver import QuadraticSolver
-from solver.cubic_solver import CubicSolver
-from solver.polynomial_solver import PolynomialSolver
-from solver.system_solver import SystemSolver
-from solver.trigonometry_solver import TrigonometrySolver
-from solver.logarithm_solver import LogarithmSolver
-from solver.exponential_solver import ExponentialSolver
-from solver.matrix_solver import MatrixSolver
-from solver.integration_solver import IntegrationSolver
-from solver.differentiation_solver import DifferentiationSolver
 from solver.sympy_solver import SympySolver
+from solver.native_solver import NativeSolver
 
 
 parser = SympyParser()
 
+native_solver = NativeSolver()
 
-SOLVERS = {
-    "linear_equation": LinearSolver,
-    "quadratic": QuadraticSolver,
-    "cubic": CubicSolver,
-    "polynomial": PolynomialSolver,
-    "linear_system": SystemSolver,
-    "trigonometry": TrigonometrySolver,
-    "logarithm": LogarithmSolver,
-    "exponential": ExponentialSolver,
-    "matrix": MatrixSolver,
-    "integration": IntegrationSolver,
-    "differentiation": DifferentiationSolver,
-}
+sympy_solver = SympySolver()
 
 
 def parse_equations(equations):
     """
-    Correct OCR/text and parse into SymPy expressions.
+    Correct OCR/Text and parse into SymPy expressions.
     """
 
     equations = auto_correct(equations)
@@ -44,25 +22,57 @@ def parse_equations(equations):
     return parser.parse(equations)
 
 
-def get_solver(concept):
+def solve_equations(
+    parsed,
+    concept,
+):
     """
-    Return the appropriate solver
-    based on detected concept.
+    Solving Pipeline
+
+    Native Solver
+          ↓
+    SymPy Solver
+          ↓
+    LLM Solver (Future)
     """
 
-    solver_class = SOLVERS.get(
-        concept.name,
-        SympySolver,
+    # ----------------------------------
+    # Native Solver
+    # ----------------------------------
+
+    result = native_solver.solve(
+        parsed,
+        concept,
     )
 
-    return solver_class()
+    if result.get("success"):
 
+        result["solver"] = "native"
 
-def solve_equations(parsed, concept):
-    """
-    Solve using the selected solver.
-    """
+        return result
 
-    solver = get_solver(concept)
+    # ----------------------------------
+    # SymPy Fallback
+    # ----------------------------------
 
-    return solver.solve(parsed)
+    result = sympy_solver.solve(parsed)
+
+    if result.get("success"):
+
+        result["solver"] = "sympy"
+
+        return result
+
+    # ----------------------------------
+    # LLM Fallback (Future)
+    # ----------------------------------
+
+    return {
+
+        "success": False,
+
+        "solver": "llm",
+
+        "reason": "fallback_required",
+
+    }
