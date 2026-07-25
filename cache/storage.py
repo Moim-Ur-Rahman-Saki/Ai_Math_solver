@@ -1,55 +1,185 @@
-import json
+import sqlite3
 from pathlib import Path
+import json
 
-from cache.models import CacheEntry
+from cache.models import CacheItem
 
 
 class CacheStorage:
 
     def __init__(self):
 
-        self.path = Path("cache/data/cache.json")
+        self.db_path = Path("cache/data/cache.db")
+
+        self.db_path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        self.connection = sqlite3.connect(
+            self.db_path,
+        )
+
+        self.create_table()
+
+    def create_table(self):
+
+        cursor = self.connection.cursor()
+
+        cursor.execute("""
+
+        CREATE TABLE IF NOT EXISTS cache (
+
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+            question TEXT,
+
+            answer TEXT,
+
+            steps TEXT,
+
+            embedding TEXT,
+
+            solver TEXT,
+
+            difficulty TEXT,
+
+            verified INTEGER,
+
+            created_at TEXT
+
+        )
+
+        """)
+
+        self.connection.commit()
 
     def load(self):
 
-        if not self.path.exists():
-            return []
+        cursor = self.connection.cursor()
 
-        with open(
-            self.path,
-            "r",
-            encoding="utf-8",
-        ) as file:
+        cursor.execute("""
 
-            data = json.load(file)
+            SELECT
 
-        entries = []
+                id,
+                question,
+                answer,
+                steps,
+                embedding,
+                solver,
+                difficulty,
+                verified,
+                created_at
 
-        for item in data:
+            FROM cache
 
-            entries.append(
-                CacheEntry(**item)
+        """)
+
+        rows = cursor.fetchall()
+
+        items = []
+
+        for row in rows:
+
+            embedding = None
+
+            if row[4]:
+
+                embedding = json.loads(row[4])
+
+            items.append(
+
+                CacheItem(
+
+                    id=row[0],
+
+                    question=row[1],
+
+                    answer=row[2],
+
+                    steps=row[3].split("\n"),
+
+                    embedding=embedding,
+
+                    solver=row[5],
+
+                    difficulty=row[6],
+
+                    verified=bool(row[7]),
+
+                    created_at=row[8],
+
+                )
+
             )
 
-        return entries
+        return items
 
-    def save(self, entries):
+    def save(
+        self,
+        item: CacheItem,
+    ):
 
-        data = []
+        cursor = self.connection.cursor()
 
-        for entry in entries:
+        cursor.execute(
 
-            data.append(entry.__dict__)
+            """
 
-        with open(
-            self.path,
-            "w",
-            encoding="utf-8",
-        ) as file:
+            INSERT INTO cache(
 
-            json.dump(
-                data,
-                file,
-                indent=4,
-                ensure_ascii=False,
+                question,
+                answer,
+                steps,
+                embedding,
+                solver,
+                difficulty,
+                verified,
+                created_at
+
             )
+
+            VALUES
+
+            (?, ?, ?, ?, ?, ?, ?, ?)
+
+            """,
+
+            (
+
+                item.question,
+
+                item.answer,
+
+                "\n".join(item.steps),
+
+                json.dumps(item.embedding),
+
+                item.solver,
+
+                item.difficulty,
+
+                int(item.verified),
+
+                item.created_at,
+
+            ),
+
+        )
+
+        self.connection.commit()
+
+        return cursor.lastrowid
+
+    def clear(self):
+
+        cursor = self.connection.cursor()
+
+        cursor.execute(
+
+            "DELETE FROM cache"
+
+        )
+
+        self.connection.commit()

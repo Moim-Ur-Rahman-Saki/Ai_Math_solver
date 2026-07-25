@@ -12,7 +12,7 @@ from cache.manager import CacheManager
 from verification.manager import VerificationManager
 from pipeline.manager import PipelineManager
 from reasoning.tree_printer import print_tree
-
+from llm.manager import LLMManager
 def image_pipeline():
 
     image_path = input("\nImage Path: ").strip()
@@ -121,9 +121,21 @@ def main():
 
     verifier = VerificationManager()
 
-    question = "\n".join(equations)
+    llm = LLMManager()
 
-    cached = cache.search(question)
+    # Canonical cache key
+
+    cache_question = "\n".join(
+
+        str(expression)
+
+        for expression in parsed
+
+    )
+
+    cached = cache.search(
+        cache_question,
+    )
 
     if cached:
 
@@ -167,6 +179,83 @@ def main():
         concept,
     )
 
+
+
+    # ----------------------------
+# LLM Fallback
+# ----------------------------
+
+    if not result.get("success"):
+
+        print("\n========== LLM ==========")
+
+        llm_result = llm.solve(
+
+            question=cache_question,
+
+            concept=concept.name,
+
+            difficulty=difficulty.level,
+
+            plan=plan.steps,
+
+            mode="teacher",
+
+        )
+
+
+
+
+        print("\n========== AI SOLUTION ==========")
+
+        print("\nConcept:")
+        print(llm_result["concept"])
+
+        print("\nDifficulty:")
+        print(llm_result["difficulty"])
+
+        print("\nSteps:")
+
+        for i, step in enumerate(
+            llm_result["steps"],
+            start=1,
+        ):
+            print(f"{i}. {step}")
+
+        print("\nVerification:")
+        print(llm_result["verification"])
+
+        print("\nAnswer:")
+        print(llm_result["answer"])
+
+
+
+
+
+        cache.save(
+
+            question=cache_question,
+
+            answer=llm_result["answer"],
+
+            steps=llm_result["steps"],
+
+            solver="gemini",
+
+            difficulty=difficulty.level,
+
+            verified=bool(
+                llm_result.get("verification")
+            ),
+
+        )
+
+        return
+
+
+
+
+
     verification = verifier.verify(
         parsed,
         concept,
@@ -206,12 +295,19 @@ def main():
 # ----------------------------
 
     cache.save(
-            question=question,
-            answer=formatted.answer,
-            steps=formatted.steps,
-            solver=result["solver"],
-            difficulty=difficulty.level,
-            verified=verification.verified
+
+        question=cache_question,
+
+        answer=formatted.answer,
+
+        steps=formatted.steps,
+
+        solver=result["solver"],
+
+        difficulty=difficulty.level,
+
+        verified=verification.verified,
+
     )
 
     print("\n========== FORMATTED ==========")

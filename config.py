@@ -16,6 +16,15 @@ SUPPORTED_FORMATS = (
 OCR_SPACE_API_KEY = os.getenv("OCR_SPACE_API_KEY")
 OCR_SPACE_URL = "https://api.ocr.space/parse/image"
 
-# Gemini
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+# Gemini OCR
+GEMINI_OCR_API_KEY = os.getenv(
+    "GEMINI_OCR_API_KEY"
+)
+
+# Gemini LLM
+GEMINI_LLM_API_KEY = os.getenv(
+    "GEMINI_LLM_API_KEY"
+)
+
+# Model
 GEMINI_MODEL = "models/gemini-flash-latest"
