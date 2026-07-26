@@ -7,6 +7,7 @@ from step_generator.matrix_steps import MatrixSteps
 from step_generator.trigonometry_steps import TrigonometrySteps
 from step_generator.logarithm_steps import LogarithmSteps
 from step_generator.exponential_steps import ExponentialSteps
+from step_generator.system_steps import SystemSteps
 
 
 GENERATORS = {
@@ -19,6 +20,7 @@ GENERATORS = {
     "trigonometry": TrigonometrySteps,
     "logarithm": LogarithmSteps,
     "exponential": ExponentialSteps,
+    "linear_system": SystemSteps,
 }
 
 

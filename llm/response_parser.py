@@ -10,7 +10,7 @@ class ResponseParser:
 
         response = response.strip()
 
-        # Remove ```json
+        # Remove markdown json block
         if response.startswith("```json"):
             response = response.replace(
                 "```json",
@@ -18,7 +18,13 @@ class ResponseParser:
                 1,
             )
 
-        # Remove ```
+        if response.startswith("```"):
+            response = response.replace(
+                "```",
+                "",
+                1,
+            )
+
         if response.endswith("```"):
             response = response[:-3]
 
@@ -26,9 +32,7 @@ class ResponseParser:
 
         try:
 
-            return json.loads(
-                response,
-            )
+            data = json.loads(response)
 
         except Exception:
 
@@ -44,8 +48,52 @@ class ResponseParser:
 
                 ],
 
-                "answer": "",
-
                 "verification": "",
 
+                "answer": "",
+
             }
+
+        # -------------------------
+        # Safe Defaults
+        # -------------------------
+
+        data.setdefault(
+            "concept",
+            "",
+        )
+
+        data.setdefault(
+            "difficulty",
+            "",
+        )
+
+        data.setdefault(
+            "steps",
+            [],
+        )
+
+        data.setdefault(
+            "verification",
+            "",
+        )
+
+        data.setdefault(
+            "answer",
+            "",
+        )
+
+        # steps string হলে list বানাও
+
+        if isinstance(
+            data["steps"],
+            str,
+        ):
+
+            data["steps"] = [
+
+                data["steps"]
+
+            ]
+
+        return data

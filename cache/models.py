@@ -8,7 +8,11 @@ class CacheItem:
 
     id: int | None = None
 
+    # Original user question
     question: str = ""
+
+    # Canonical representation for search
+    cache_key: str = ""
 
     answer: str = ""
 

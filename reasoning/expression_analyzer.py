@@ -12,9 +12,49 @@ from sympy import (
 
 class ExpressionAnalyzer:
 
-    def extract_concepts(self, expr):
+    def extract_concepts(
+        self,
+        expr,
+        raw_text="",
+    ):
 
         concepts = []
+
+        text = raw_text.lower()
+
+        # ==========================================
+        # Raw Input Detection (Highest Priority)
+        # ==========================================
+
+        if any(word in text for word in [
+            "integrate",
+            "integral",
+            "∫",
+        ]):
+            concepts.append("integration")
+
+        if any(word in text for word in [
+            "differentiate",
+            "derivative",
+            "diff",
+        ]):
+            concepts.append("differentiation")
+
+        if any(word in text for word in [
+            "log",
+            "ln",
+        ]):
+            concepts.append("logarithm")
+
+        if any(word in text for word in [
+            "exp",
+            "exponential",
+        ]):
+            concepts.append("exponential")
+
+        # ==========================================
+        # Expression Detection
+        # ==========================================
 
         if expr.has(Integral):
             concepts.append("integration")
@@ -39,7 +79,6 @@ class ExpressionAnalyzer:
             poly = expr.as_poly()
 
             if poly:
-
                 concepts.append("polynomial")
 
         except Exception:

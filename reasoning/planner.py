@@ -15,6 +15,7 @@ class Planner:
         self,
         metadata,
         concept,
+        raw_text="",
     ):
 
         # ----------------------------
@@ -116,7 +117,8 @@ class Planner:
         if metadata.expressions:
 
             execution.concepts = self.analyzer.extract_concepts(
-                metadata.expressions[0]
+                metadata.expressions[0],
+                raw_text,
             )
 
             priority = [

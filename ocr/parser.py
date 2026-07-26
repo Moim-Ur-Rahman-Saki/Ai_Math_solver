@@ -22,17 +22,51 @@ class MathParser:
 
             line = lines[i]
 
-            # যদি আগেই '=' থাকে
-            if "=" in line:
+            # ----------------------------
+            # Function-style expressions
+            # ----------------------------
+            if (
+                line.startswith("integrate(")
+                or line.startswith("diff(")
+                or line.startswith("limit(")
+                or line.startswith("Matrix(")
+                or line.startswith("det(")
+                or line.startswith("simplify(")
+                or line.startswith("expand(")
+                or line.startswith("factor(")
+                or line.startswith("solve(")
+            ):
+
                 equations.append(line)
 
-            # যদি equation আর answer আলাদা লাইনে থাকে
+            # ----------------------------
+            # Normal equations
+            # ----------------------------
+            elif "=" in line:
+
+                equations.append(line)
+
+            # ----------------------------
+            # Question on one line,
+            # answer on next line
+            # ----------------------------
             elif (
                 i + 1 < len(lines)
                 and re.fullmatch(r"\d+", lines[i + 1])
             ):
-                equations.append(f"{line} = {lines[i + 1]}")
+
+                equations.append(
+                    f"{line} = {lines[i + 1]}"
+                )
+
                 i += 1
+
+            # ----------------------------
+            # Plain mathematical expression
+            # ----------------------------
+            elif re.search(r"[a-zA-Z0-9+\-*/^()]", line):
+
+                equations.append(line)
 
             i += 1
 

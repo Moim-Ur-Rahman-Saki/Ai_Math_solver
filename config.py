@@ -28,3 +28,10 @@ GEMINI_LLM_API_KEY = os.getenv(
 
 # Model
 GEMINI_MODEL = "models/gemini-flash-latest"
+
+# Output Mode
+
+DEMO_MODE = False
+
+# Debug Mode
+DEBUG_MODE = False

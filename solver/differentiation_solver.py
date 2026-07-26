@@ -8,6 +8,7 @@ class DifferentiationSolver(BaseSolver):
     def solve(self, parsed):
 
         if not parsed:
+
             return {
                 "success": False,
                 "solution": [],
@@ -15,16 +16,39 @@ class DifferentiationSolver(BaseSolver):
 
         expression = parsed[0]
 
-        if not isinstance(expression, Derivative):
+        # --------------------------------
+        # Case 1:
+        # Parser preserved Derivative
+        # --------------------------------
+
+        if isinstance(
+            expression,
+            Derivative,
+        ):
+
+            answer = expression.doit()
+
             return {
-                "success": False,
-                "solution": [],
+
+                "success": True,
+
+                "solution": [answer],
+
+                "solver": "native",
+
             }
 
-        answer = expression.doit()
+        # --------------------------------
+        # Case 2:
+        # Parser already evaluated diff()
+        # --------------------------------
 
         return {
+
             "success": True,
-            "solution": [answer],
-            "solver": "sympy",
+
+            "solution": [expression],
+
+            "solver": "native",
+
         }

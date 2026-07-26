@@ -1,10 +1,7 @@
-from ocr.tesseract import TesseractEngine
-# from ocr.gemini import GeminiEngine
-
+from ocr.gemini import GeminiEngine
 from ocr.parser import MathParser
 
-engine = TesseractEngine()
-# engine = GeminiEngine()
+engine = GeminiEngine()
 
 parser = MathParser()
 

@@ -4,6 +4,12 @@ from solver.sympy_parser import SympyParser
 from solver.sympy_solver import SympySolver
 from solver.native_solver import NativeSolver
 
+from sympy import (
+    Integral,
+    Derivative,
+    integrate,
+    diff,
+)
 
 parser = SympyParser()
 
@@ -26,15 +32,10 @@ def solve_equations(
     parsed,
     concept,
 ):
-    """
-    Solving Pipeline
 
-    Native Solver
-          ↓
-    SymPy Solver
-          ↓
-    LLM Solver (Future)
-    """
+    expr = parsed[0]
+
+    
 
     # ----------------------------------
     # Native Solver

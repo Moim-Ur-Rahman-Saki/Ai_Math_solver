@@ -17,7 +17,17 @@ classifier = DifficultyClassifier()
 tree_builder = ExpressionTree()
 
 
-def analyze(parsed):
+def analyze(
+    raw_input,
+    parsed,
+):
+
+
+# ----------------------------
+# Raw Input Analysis
+# ----------------------------
+
+    raw_text = "\n".join(raw_input).lower()
 
     # ----------------------------
     # Metadata
@@ -38,6 +48,7 @@ def analyze(parsed):
     concept = concept_detector.detect(
         metadata,
         features,
+        raw_text,
     )
 
     # ----------------------------
@@ -47,6 +58,7 @@ def analyze(parsed):
     plan, execution = planner.create_plan(
         metadata,
         concept,
+        raw_text,
     )
 
     # ----------------------------

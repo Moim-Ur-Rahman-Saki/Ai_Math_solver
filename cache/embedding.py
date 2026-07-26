@@ -1,5 +1,7 @@
 from sentence_transformers import SentenceTransformer
 
+from config import DEBUG_MODE
+
 
 class EmbeddingEngine:
 
@@ -9,13 +11,15 @@ class EmbeddingEngine:
 
         if EmbeddingEngine._model is None:
 
-            print("\nLoading Embedding Model...")
+            if DEBUG_MODE:
+                print("\nLoading Embedding Model...")
 
             EmbeddingEngine._model = SentenceTransformer(
                 "sentence-transformers/all-MiniLM-L6-v2"
             )
 
-            print("Embedding Model Loaded.\n")
+            if DEBUG_MODE:
+                print("Embedding Model Loaded.\n")
 
         self.model = EmbeddingEngine._model
 

@@ -1,4 +1,6 @@
 from ocr.manager import extract_math_text
+from tkinter import Tk
+from tkinter.filedialog import askopenfilename
 
 from solver.manager import (
     parse_equations,
@@ -13,9 +15,22 @@ from verification.manager import VerificationManager
 from pipeline.manager import PipelineManager
 from reasoning.tree_printer import print_tree
 from llm.manager import LLMManager
+from output.manager import OutputManager
+from config import DEBUG_MODE
 def image_pipeline():
 
-    image_path = input("\nImage Path: ").strip()
+    root = Tk()
+    root.withdraw()
+
+    image_path = askopenfilename(
+        title="Select a Math Image",
+        filetypes=[
+            ("Images", "*.png *.jpg *.jpeg *.bmp *.webp")
+        ],
+    )
+
+    if not image_path:
+        return []
 
     equations = extract_math_text(image_path)
 
@@ -42,7 +57,7 @@ def text_pipeline():
 
 
 def main():
-
+    output = OutputManager()
     print("=" * 50)
     print("              AI Math Solver")
     print("=" * 50)
@@ -69,11 +84,19 @@ def main():
 
         print("\nNo input found.")
         return
+    # ----------------------------
+# Original Question
+# ----------------------------
 
-    print("\n========== INPUT ==========")
+    original_question = "\n".join(
+        equations,
+    )
+    if DEBUG_MODE:
 
-    for equation in equations:
-        print(equation)
+        print("\n========== INPUT ==========")
+
+        for equation in equations:
+            print(equation)
 
     # ----------------------------
     # Parse Equations
@@ -86,31 +109,36 @@ def main():
     # ----------------------------
     pipeline = PipelineManager()
 
-    metadata, features, concept, plan, execution, tree, score, difficulty = analyze(parsed)
-    print("\n========== EXECUTION PLAN ==========")
-    print(execution.execution_order)
+    metadata, features, concept, plan, execution, tree, score, difficulty = analyze(
+        equations,
+        parsed,
+    )
+    if DEBUG_MODE:
 
-    print("\n========== EXPRESSION TREE ==========")
+        
+        print(execution.execution_order)
 
-    print_tree(tree)
+        print("\n========== EXPRESSION TREE ==========")
 
-    print("\n========== METADATA ==========")
-    print(metadata)
+        print_tree(tree)
 
-    print("\n========== FEATURES ==========")
-    print(features)
+        
+        print(metadata)
 
-    print("\n========== CONCEPT ==========")
-    print(concept)
+        
+        print(features)
 
-    print("\n========== PLAN ==========")
-    print(plan)
+        
+        print(concept)
 
-    print("\n========== COMPLEXITY ==========")
-    print(score)
+        
+        print(plan)
 
-    print("\n========== DIFFICULTY ==========")
-    print(difficulty.level)
+        
+        print(score)
+
+        print("\n========== DIFFICULTY ==========")
+        print(difficulty.level)
 
 
     # ----------------------------
@@ -125,32 +153,33 @@ def main():
 
     # Canonical cache key
 
-    cache_question = "\n".join(
+    original_question = "\n".join(equations)
 
+    cache_key = "\n".join(
         str(expression)
-
         for expression in parsed
-
     )
 
     cached = cache.search(
-        cache_question,
+        cache_key,
     )
-
+    if cached:
+        print("CACHE HIT")
+    else:
+        print("CACHE MISS")
     if cached:
 
-        print("\n========== CACHE HIT ==========")
+        output.show_problem(
+            original_question,
+        )
 
-        print("\nProblem:")
-        print(cached.question)
+        output.show_solution(
+            cached.steps,
+        )
 
-        print("\nSteps:")
-
-        for i, step in enumerate(cached.steps, start=1):
-            print(f"{i}. {step}")
-
-        print("\nAnswer:")
-        print(cached.answer)
+        output.show_answer(
+            cached.answer,
+        )
 
         return
 
@@ -158,17 +187,15 @@ def main():
     # Parsed Equations
     # ----------------------------
 
-    print("\n========== PARSED ==========")
+    if DEBUG_MODE:
 
-    for equation in parsed:
-        print(equation)
+        
 
-    # ----------------------------
-    # Variables
-    # ----------------------------
+        for equation in parsed:
+            print(equation)
 
-    print("\n========== VARIABLES ==========")
-    print(metadata.variables)
+        
+        print(metadata.variables)
 
     # ----------------------------
     # Solve
@@ -187,11 +214,12 @@ def main():
 
     if not result.get("success"):
 
-        print("\n========== LLM ==========")
+        if DEBUG_MODE:
+            print("\n========== LLM ==========")
 
         llm_result = llm.solve(
 
-            question=cache_question,
+            question=original_question,
 
             concept=concept.name,
 
@@ -203,30 +231,33 @@ def main():
 
         )
 
+        
 
 
 
-        print("\n========== AI SOLUTION ==========")
+        output.show_problem(
+            original_question,
+        )
 
-        print("\nConcept:")
-        print(llm_result["concept"])
+        output.show_concept(
+            llm_result["concept"],
+        )
 
-        print("\nDifficulty:")
-        print(llm_result["difficulty"])
+        output.show_difficulty(
+            llm_result["difficulty"],
+        )
 
-        print("\nSteps:")
-
-        for i, step in enumerate(
+        output.show_solution(
             llm_result["steps"],
-            start=1,
-        ):
-            print(f"{i}. {step}")
+        )
 
-        print("\nVerification:")
-        print(llm_result["verification"])
+        output.show_verification(
+            llm_result["verification"],
+        )
 
-        print("\nAnswer:")
-        print(llm_result["answer"])
+        output.show_answer(
+            llm_result["answer"],
+        )
 
 
 
@@ -234,7 +265,9 @@ def main():
 
         cache.save(
 
-            question=cache_question,
+            question=original_question,
+
+            cache_key=cache_key,
 
             answer=llm_result["answer"],
 
@@ -262,8 +295,7 @@ def main():
         result,
     )
 
-    print("\n========== SOLUTION ==========")
-    print(result)
+    
 
     # ----------------------------
     # Step Generator
@@ -277,8 +309,7 @@ def main():
 
    
 
-    print("\n========== VERIFICATION ==========")
-    print(verification.message)
+    
 
     # ----------------------------
     # Formatter
@@ -294,34 +325,23 @@ def main():
 # Save to Cache
 # ----------------------------
 
-    cache.save(
+    
 
-        question=cache_question,
-
-        answer=formatted.answer,
-
-        steps=formatted.steps,
-
-        solver=result["solver"],
-
-        difficulty=difficulty.level,
-
-        verified=verification.verified,
-
+    output.show_problem(
+        original_question,
     )
 
-    print("\n========== FORMATTED ==========")
+    output.show_solution(
+        steps.steps,
+    )
 
-    print("\nProblem:")
-    print(formatted.problem)
+    output.show_verification(
+        verification.message,
+    )
 
-    print("\nSteps:")
-
-    for i, step in enumerate(steps.steps, start=1):
-        print(f"{i}. {step}")
-
-    print("\nAnswer:")
-    print(formatted.answer)
+    output.show_answer(
+        formatted.answer,
+    )
 
 
 if __name__ == "__main__":

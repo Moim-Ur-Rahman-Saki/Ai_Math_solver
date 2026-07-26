@@ -1,4 +1,8 @@
-from reasoning.models import MathMetadata, MathFeatures, MathConcept
+from reasoning.models import (
+    MathMetadata,
+    MathFeatures,
+    MathConcept,
+)
 
 
 class ConceptDetector:
@@ -7,9 +11,79 @@ class ConceptDetector:
         self,
         metadata: MathMetadata,
         features: MathFeatures,
+        raw_text: str = "",
     ):
 
-        # ===== Special Concepts First =====
+        text = raw_text.lower()
+
+        # ==========================================
+        # Raw Input Detection (Highest Priority)
+        # ==========================================
+
+        if any(word in text for word in [
+            "integrate",
+            "integral",
+            "∫",
+        ]):
+            return MathConcept(
+                name="integration",
+                category="calculus",
+                confidence=1.0,
+            )
+
+        if any(word in text for word in [
+            "differentiate",
+            "derivative",
+            "diff",
+        ]):
+            return MathConcept(
+                name="differentiation",
+                category="calculus",
+                confidence=1.0,
+            )
+
+        if any(word in text for word in [
+            "limit",
+            "lim",
+        ]):
+            return MathConcept(
+                name="limit",
+                category="calculus",
+                confidence=1.0,
+            )
+
+        if any(word in text for word in [
+            "matrix",
+        ]):
+            return MathConcept(
+                name="matrix",
+                category="linear_algebra",
+                confidence=1.0,
+            )
+
+        if any(word in text for word in [
+            "log",
+            "ln",
+        ]):
+            return MathConcept(
+                name="logarithm",
+                category="algebra",
+                confidence=1.0,
+            )
+
+        if any(word in text for word in [
+            "exp",
+            "exponential",
+        ]):
+            return MathConcept(
+                name="exponential",
+                category="algebra",
+                confidence=1.0,
+            )
+
+        # ==========================================
+        # Feature Detection
+        # ==========================================
 
         if features.has_matrix:
             return MathConcept(
@@ -53,7 +127,9 @@ class ConceptDetector:
                 confidence=1.0,
             )
 
-        # ===== Linear System =====
+        # ==========================================
+        # Equation Types
+        # ==========================================
 
         if metadata.equation_count > 1:
             return MathConcept(
@@ -61,8 +137,6 @@ class ConceptDetector:
                 category="algebra",
                 confidence=1.0,
             )
-
-        # ===== Polynomial Concepts =====
 
         degree = features.degree
 
@@ -94,7 +168,9 @@ class ConceptDetector:
                 confidence=1.0,
             )
 
-        # ===== Unknown =====
+        # ==========================================
+        # Unknown
+        # ==========================================
 
         return MathConcept(
             name="unknown",

@@ -34,6 +34,8 @@ class CacheStorage:
 
             question TEXT,
 
+            cache_key TEXT,
+
             answer TEXT,
 
             steps TEXT,
@@ -64,6 +66,7 @@ class CacheStorage:
 
                 id,
                 question,
+                cache_key,
                 answer,
                 steps,
                 embedding,
@@ -84,9 +87,9 @@ class CacheStorage:
 
             embedding = None
 
-            if row[4]:
+            if row[5]:
 
-                embedding = json.loads(row[4])
+                embedding = json.loads(row[5])
 
             items.append(
 
@@ -96,19 +99,21 @@ class CacheStorage:
 
                     question=row[1],
 
-                    answer=row[2],
+                    cache_key=row[2],
 
-                    steps=row[3].split("\n"),
+                    answer=row[3],
+
+                    steps=row[4].split("\n"),
 
                     embedding=embedding,
 
-                    solver=row[5],
+                    solver=row[6],
 
-                    difficulty=row[6],
+                    difficulty=row[7],
 
-                    verified=bool(row[7]),
+                    verified=bool(row[8]),
 
-                    created_at=row[8],
+                    created_at=row[9],
 
                 )
 
@@ -130,6 +135,7 @@ class CacheStorage:
             INSERT INTO cache(
 
                 question,
+                cache_key,
                 answer,
                 steps,
                 embedding,
@@ -142,13 +148,15 @@ class CacheStorage:
 
             VALUES
 
-            (?, ?, ?, ?, ?, ?, ?, ?)
+            (?, ?, ?, ?, ?, ?, ?, ?, ?)
 
             """,
 
             (
 
                 item.question,
+
+                item.cache_key,
 
                 item.answer,
 
@@ -177,9 +185,7 @@ class CacheStorage:
         cursor = self.connection.cursor()
 
         cursor.execute(
-
             "DELETE FROM cache"
-
         )
 
         self.connection.commit()
