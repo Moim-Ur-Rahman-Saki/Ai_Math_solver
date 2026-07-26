@@ -16,7 +16,7 @@ class OutputManager:
 
         heading("Problem")
 
-        print(problem)
+        print(format_math(problem))
 
     def show_concept(self, concept):
 
@@ -49,7 +49,9 @@ class OutputManager:
 
             print(f"Step {index}")
 
-            print(step)
+            print(
+                format_math(step)
+            )
 
             blank()
 
@@ -71,6 +73,8 @@ class OutputManager:
 
         final_heading()
 
-        print(answer)
+        print(
+            format_math(answer)
+        )
 
         blank()
