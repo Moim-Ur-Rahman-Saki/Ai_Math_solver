@@ -17,6 +17,20 @@ from reasoning.tree_printer import print_tree
 from llm.manager import LLMManager
 from output.manager import OutputManager
 from config import DEBUG_MODE
+
+
+SOLVER_LABELS = {
+    "native": "🔧 Solved using: Native Solver",
+    "sympy": "🧮 Solved using: SymPy",
+    "gemini": "🤖 Solved using: LLM (Gemini)",
+    "cache": "💾 Answer from Cache",
+}
+
+
+def show_solver_source(solver_name):
+    print(f"\n{SOLVER_LABELS.get(solver_name, solver_name)}")
+
+
 def image_pipeline():
 
     root = Tk()
@@ -103,17 +117,33 @@ def main():
     # ----------------------------
 
     parsed = parse_equations(equations)
+    print(type(parsed[0]))
+    print(parsed[0])
+    from copy import deepcopy
 
+    teacher_parsed = deepcopy(parsed)
     # ----------------------------
     # Reasoning
     # ----------------------------
     pipeline = PipelineManager()
 
-    metadata, features, concept, plan, execution, tree, score, difficulty = analyze(
+    (
+        metadata,
+        features,
+        concept,
+        plan,
+        execution,
+        tree,
+        score,
+        difficulty,
+        expression_type,
+    ) = analyze(
         equations,
         parsed,
     )
     if DEBUG_MODE:
+        print("\n========== EXPRESSION TYPE ==========")
+        print(expression_type)
 
         
         print(execution.execution_order)
@@ -151,6 +181,8 @@ def main():
 
     llm = LLMManager()
 
+    
+
     # Canonical cache key
 
     original_question = "\n".join(equations)
@@ -159,7 +191,7 @@ def main():
         str(expression)
         for expression in parsed
     )
-
+    print("CACHE_KEY:", repr(cache_key))
     cached = cache.search(
         cache_key,
     )
@@ -169,8 +201,14 @@ def main():
         print("CACHE MISS")
     if cached:
 
+        show_solver_source("cache")
+
         output.show_problem(
             original_question,
+        )
+
+        output.show_difficulty(
+            cached.difficulty,
         )
 
         output.show_solution(
@@ -231,9 +269,8 @@ def main():
 
         )
 
-        
 
-
+        show_solver_source("gemini")
 
         output.show_problem(
             original_question,
@@ -259,29 +296,44 @@ def main():
             llm_result["answer"],
         )
 
+        # ----------------------------
+        # Only cache LLM answers that actually give a real answer
+        # (skip "No solution" / empty answers)
+        # ----------------------------
 
+        answer_text = (
+            llm_result.get("answer", "")
+            or ""
+        ).strip().lower()
 
-
-
-        cache.save(
-
-            question=original_question,
-
-            cache_key=cache_key,
-
-            answer=llm_result["answer"],
-
-            steps=llm_result["steps"],
-
-            solver="gemini",
-
-            difficulty=difficulty.level,
-
-            verified=bool(
-                llm_result.get("verification")
-            ),
-
+        has_real_answer = (
+            answer_text != ""
+            and "no solution" not in answer_text
         )
+
+        if has_real_answer:
+
+            cache.save(
+
+                question=original_question,
+
+                cache_key=cache_key,
+
+                answer=llm_result["answer"],
+
+                steps=llm_result["steps"],
+
+                solver="gemini",
+
+                difficulty=difficulty.level,
+
+                verified=True,
+
+            )
+
+        else:
+
+            print("\n⚠️ No real answer from LLM — not cached.")
 
         return
 
@@ -302,7 +354,7 @@ def main():
     # ----------------------------
 
     steps = generate_steps(
-    parsed,
+    teacher_parsed,
     concept,
     result,
     )
@@ -325,10 +377,22 @@ def main():
 # Save to Cache
 # ----------------------------
 
-    
+   
+
+    show_solver_source(
+        result.get("solver", "sympy")
+    )
 
     output.show_problem(
         original_question,
+    )
+
+    output.show_concept(
+        concept.name,
+    )
+
+    output.show_difficulty(
+        difficulty.level,
     )
 
     output.show_solution(

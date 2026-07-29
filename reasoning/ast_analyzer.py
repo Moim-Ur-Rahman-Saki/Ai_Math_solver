@@ -1,3 +1,5 @@
+from sympy import Eq
+
 from reasoning.models import MathMetadata
 
 
@@ -7,18 +9,24 @@ class ASTAnalyzer:
 
         metadata = MathMetadata()
 
-        metadata.equation_count = len(parsed_equations)
+        metadata.equation_count = 0
 
         metadata.expressions = parsed_equations
 
         variables = set()
 
-        for equation in parsed_equations:
+        for expression in parsed_equations:
 
-            variables.update(equation.free_symbols)
+            if isinstance(expression, Eq):
+                metadata.equation_count += 1
+
+            variables.update(
+                expression.free_symbols
+            )
 
         metadata.variables = sorted(
-            [str(v) for v in variables]
+            str(v)
+            for v in variables
         )
 
         return metadata

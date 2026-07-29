@@ -12,6 +12,7 @@ class ConceptDetector:
         metadata: MathMetadata,
         features: MathFeatures,
         raw_text: str = "",
+        expression_type: str = "expression",
     ):
 
         text = raw_text.lower()
@@ -35,6 +36,7 @@ class ConceptDetector:
             "differentiate",
             "derivative",
             "diff",
+            "d/d",
         ]):
             return MathConcept(
                 name="differentiation",
@@ -61,74 +63,66 @@ class ConceptDetector:
                 confidence=1.0,
             )
 
-        if any(word in text for word in [
-            "log",
-            "ln",
-        ]):
-            return MathConcept(
-                name="logarithm",
-                category="algebra",
-                confidence=1.0,
-            )
-
-        if any(word in text for word in [
-            "exp",
-            "exponential",
-        ]):
-            return MathConcept(
-                name="exponential",
-                category="algebra",
-                confidence=1.0,
-            )
-
         # ==========================================
-        # Feature Detection
+        # Expression Type
         # ==========================================
 
-        if features.has_matrix:
-            return MathConcept(
-                name="matrix",
-                category="linear_algebra",
-                confidence=1.0,
-            )
-
-        if features.has_integral:
-            return MathConcept(
-                name="integration",
-                category="calculus",
-                confidence=1.0,
-            )
-
-        if features.has_derivative:
+        if expression_type == "derivative":
             return MathConcept(
                 name="differentiation",
                 category="calculus",
                 confidence=1.0,
             )
 
-        if features.has_trigonometry:
+        if expression_type == "integration":
             return MathConcept(
-                name="trigonometry",
-                category="trigonometry",
+                name="integration",
+                category="calculus",
                 confidence=1.0,
             )
 
-        if features.has_logarithm:
+        if expression_type == "matrix":
             return MathConcept(
-                name="logarithm",
-                category="algebra",
-                confidence=1.0,
-            )
-
-        if features.has_exponential:
-            return MathConcept(
-                name="exponential",
-                category="algebra",
+                name="matrix",
+                category="linear_algebra",
                 confidence=1.0,
             )
 
         # ==========================================
-        # Equation Types
+        # Expression (NOT Equation)
+        # ==========================================
+
+        if expression_type == "expression":
+
+            if features.has_trigonometry:
+                return MathConcept(
+                    name="trigonometry",
+                    category="trigonometry",
+                    confidence=1.0,
+                )
+
+            if features.has_logarithm:
+                return MathConcept(
+                    name="logarithm",
+                    category="algebra",
+                    confidence=1.0,
+                )
+
+            if features.has_exponential:
+                return MathConcept(
+                    name="exponential",
+                    category="algebra",
+                    confidence=1.0,
+                )
+
+            return MathConcept(
+                name="expression",
+                category="expression",
+                confidence=1.0,
+            )
+
+        # ==========================================
+        # Equation Feature Detection
         # ==========================================
 
         if metadata.equation_count > 1:

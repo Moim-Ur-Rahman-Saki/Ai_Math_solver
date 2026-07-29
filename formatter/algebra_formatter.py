@@ -1,5 +1,7 @@
 from formatter.response import FormattedResponse
 
+from output.math_formatter import format_math
+
 
 class AlgebraFormatter:
 
@@ -10,32 +12,65 @@ class AlgebraFormatter:
         step_solution,
     ):
 
-        problem = str(parsed[0])
+        problem = format_math(
+            parsed[0],
+        )
 
-        if solution.get("success", False):
+        # ---------------------------------
+        # Failed
+        # ---------------------------------
 
-            answers = []
+        if not solution.get("success", False):
 
-            for item in solution.get("solution", []):
+            return FormattedResponse(
+                problem=problem,
+                steps=step_solution.steps,
+                answer="No solution found.",
+            )
 
-                # Dictionary output
-                if isinstance(item, dict):
+        # ---------------------------------
+        # Pure Expression
+        # ---------------------------------
 
-                    for variable, value in item.items():
-                        answers.append(f"{variable} = {value}")
+        if solution.get("solver") == "expression":
 
-                # Plain value output (future support)
-                else:
-                    answers.append(str(item))
+            answer = format_math(
+                solution["solution"][0],
+            )
 
-            if answers:
-                answer = "\n".join(answers)
+            return FormattedResponse(
+                problem=problem,
+                steps=step_solution.steps,
+                answer=answer,
+            )
+
+        # ---------------------------------
+        # Equation Solution
+        # ---------------------------------
+
+        answers = []
+
+        for item in solution.get("solution", []):
+
+            if isinstance(item, dict):
+
+                for variable, value in item.items():
+
+                    answers.append(
+
+                        f"{format_math(variable)} = {format_math(value)}"
+
+                    )
+
             else:
-                answer = "No solution."
 
-        else:
+                answers.append(
+                    format_math(item)
+                )
 
-            answer = "No solution found."
+        answer = "\n".join(
+            answers,
+        )
 
         return FormattedResponse(
             problem=problem,

@@ -5,6 +5,7 @@ from reasoning.planner import Planner
 from reasoning.complexity import ComplexityAnalyzer
 from reasoning.classifier import DifficultyClassifier
 from reasoning.expression_tree import ExpressionTree
+from reasoning.expression_type import ExpressionTypeAnalyzer
 
 
 
@@ -15,7 +16,7 @@ planner = Planner()
 complexity = ComplexityAnalyzer()
 classifier = DifficultyClassifier()
 tree_builder = ExpressionTree()
-
+type_analyzer = ExpressionTypeAnalyzer()
 
 def analyze(
     raw_input,
@@ -35,6 +36,14 @@ def analyze(
 
     metadata = ast_analyzer.analyze(parsed)
 
+
+    expression_type = "unknown"
+
+    if parsed:
+        expression_type = type_analyzer.detect(
+            parsed[0],
+    )
+
     # ----------------------------
     # Features
     # ----------------------------
@@ -49,6 +58,7 @@ def analyze(
         metadata,
         features,
         raw_text,
+        expression_type,
     )
 
     # ----------------------------
@@ -92,12 +102,13 @@ def analyze(
     difficulty = classifier.classify(score)
 
     return (
-        metadata,
-        features,
-        concept,
-        plan,
-        execution,
-        tree,
-        score,
-        difficulty,
+    metadata,
+    features,
+    concept,
+    plan,
+    execution,
+    tree,
+    score,
+    difficulty,
+    expression_type,
     )

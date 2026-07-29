@@ -24,9 +24,9 @@ def superscript(number):
     )
 
 
-def format_math(text):
+def format_math(expression):
 
-    text = str(text)
+    text = str(expression)
 
     # ----------------------------------
     # Constants
@@ -36,7 +36,26 @@ def format_math(text):
     text = text.replace("oo", "∞")
 
     # ----------------------------------
-    # sqrt(x) -> √(x)
+    # exp(x) -> e^(x)
+    # ----------------------------------
+
+    text = re.sub(
+        r"exp\((.*?)\)",
+        r"e^(\1)",
+        text,
+    )
+
+    # ----------------------------------
+    # log(x) -> ln(x)
+    # ----------------------------------
+
+    text = text.replace(
+        "log(",
+        "ln(",
+    )
+
+    # ----------------------------------
+    # sqrt(x)
     # ----------------------------------
 
     text = re.sub(
@@ -60,64 +79,59 @@ def format_math(text):
         return f"{base}{exponent}"
 
     text = re.sub(
-
         r"([A-Za-z0-9\)\]])\*\*(-?\d+)",
-
         power,
-
         text,
-
     )
 
     # ----------------------------------
-    # 2*x -> 2x
+    # Remove multiplication
     # ----------------------------------
 
     text = re.sub(
-
-        r"(\d+)\*([A-Za-z])",
-
+        r"(\d+)\*([A-Za-z\(])",
         r"\1\2",
-
         text,
-
     )
 
-    # ----------------------------------
-    # x*y -> xy
-    # ----------------------------------
-
     text = re.sub(
-
-        r"([A-Za-z])\*([A-Za-z])",
-
+        r"([A-Za-z\)])\*([A-Za-z\(])",
         r"\1\2",
-
         text,
+    )
 
+    text = re.sub(
+        r"\)\*\(",
+        ")(",
+        text,
     )
 
     # ----------------------------------
-    # exp(x) -> e^(x)
+    # + -  -> -
+    # ----------------------------------
+
+    text = text.replace("+ -", "- ")
+
+    # ----------------------------------
+    # 1*x -> x
     # ----------------------------------
 
     text = re.sub(
-
-        r"exp\((.*?)\)",
-
-        r"e^(\1)",
-
+        r"\b1([A-Za-z])",
+        r"\1",
         text,
-
     )
 
     # ----------------------------------
-    # log(x) -> ln(x)
+    # Spaces
     # ----------------------------------
 
-    text = text.replace(
-        "log(",
-        "ln(",
+    text = text.replace(",", ", ")
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text,
     )
 
-    return text
+    return text.strip()

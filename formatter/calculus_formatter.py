@@ -2,6 +2,8 @@ from sympy import Integral
 
 from formatter.response import FormattedResponse
 
+from output.math_formatter import format_math
+
 
 class CalculusFormatter:
 
@@ -14,20 +16,30 @@ class CalculusFormatter:
 
         expression = parsed[0]
 
-        answer = ""
+        problem = format_math(
+            expression,
+        )
 
-        if solution["success"]:
+        if not solution.get("success"):
 
-            answer = str(solution["solution"][0])
+            return FormattedResponse(
+                problem=problem,
+                steps=step_solution.steps,
+                answer="No solution found.",
+            )
 
-            if isinstance(expression, Integral):
-                answer += " + C"
+        answer = format_math(
+            solution["solution"][0],
+        )
 
-        else:
-            answer = "No solution found."
+        if isinstance(
+            expression,
+            Integral,
+        ):
+            answer += " + C"
 
         return FormattedResponse(
-            problem=str(expression),
+            problem=problem,
             steps=step_solution.steps,
             answer=answer,
         )

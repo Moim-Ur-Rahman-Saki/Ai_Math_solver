@@ -4,12 +4,7 @@ from solver.sympy_parser import SympyParser
 from solver.sympy_solver import SympySolver
 from solver.native_solver import NativeSolver
 
-from sympy import (
-    Integral,
-    Derivative,
-    integrate,
-    diff,
-)
+from math_core.manager import normalize_input
 
 parser = SympyParser()
 
@@ -20,12 +15,20 @@ sympy_solver = SympySolver()
 
 def parse_equations(equations):
     """
-    Correct OCR/Text and parse into SymPy expressions.
+    Correct OCR/Text and normalize user input.
     """
 
-    equations = auto_correct(equations)
+    equations = auto_correct(
+        equations,
+    )
 
-    return parser.parse(equations)
+    equations = normalize_input(
+        equations,
+    )
+
+    return parser.parse(
+        equations,
+    )
 
 
 def solve_equations(
@@ -35,7 +38,21 @@ def solve_equations(
 
     expr = parsed[0]
 
-    
+    # ----------------------------------
+    # Pure Expression
+    # ----------------------------------
+
+    if concept.name == "expression":
+
+        return {
+
+            "success": True,
+
+            "solver": "expression",
+
+            "solution": [expr],
+
+        }
 
     # ----------------------------------
     # Native Solver
@@ -56,7 +73,9 @@ def solve_equations(
     # SymPy Fallback
     # ----------------------------------
 
-    result = sympy_solver.solve(parsed)
+    result = sympy_solver.solve(
+        parsed,
+    )
 
     if result.get("success"):
 
@@ -65,7 +84,7 @@ def solve_equations(
         return result
 
     # ----------------------------------
-    # LLM Fallback (Future)
+    # LLM Fallback
     # ----------------------------------
 
     return {

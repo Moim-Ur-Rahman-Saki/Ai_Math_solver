@@ -33,6 +33,8 @@ class CacheManager:
         cache_key: str,
     ):
 
+        print("DEBUG: total items loaded =", len(self.items))
+
         if len(self.items) == 0:
             return None
 
@@ -44,7 +46,7 @@ class CacheManager:
             query_embedding,
             top_k=5,
         )
-
+        print("DEBUG: FAISS results =", results)
         if DEBUG_MODE:
             print("\n========== FAISS RESULTS ==========")
             print(results)
@@ -52,6 +54,7 @@ class CacheManager:
         if results:
 
             best_id, best_score = results[0]
+            print(f"DEBUG: FAISS best_score = {best_score}")
 
             if DEBUG_MODE:
                 print(f"Best Score: {best_score:.4f}")
@@ -69,12 +72,12 @@ class CacheManager:
 
         if DEBUG_MODE:
             print("Using SimilarityEngine Fallback...\n")
-
+        print("DEBUG: falling back to SimilarityEngine")
         result = self.similarity.search(
             cache_key,
             self.items,
         )
-
+        print(f"DEBUG: SimilarityEngine best_score = {result.similarity}, found = {result.found}")
         if result.found:
             return result.item
 
@@ -116,8 +119,9 @@ class CacheManager:
         )
 
         if not self.policy.should_save(item):
+            print("DEBUG: policy rejected save")
             return False
-
+        print("DEBUG: policy approved save, proceeding...")
         row_id = self.storage.save(
             item,
         )
